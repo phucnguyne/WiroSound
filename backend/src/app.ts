@@ -15,6 +15,23 @@ app.get('/health', (_req, res) => {
   res.json({ status: 'ok', env: config.NODE_ENV });
 });
 
+// ── Root ───────────────────────────────────────────────────────
+app.get('/', (_req, res) => {
+  res.json({
+    name: '@spotify-clone/api',
+    version: '1.0.0',
+    routes: [
+      'GET /health',
+      'GET /api/home',
+      'GET /api/songs',
+      'GET /api/songs/:id',
+      'GET /api/playlists',
+      'GET /api/playlists/:id',
+      'GET /api/search?q=',
+    ],
+  });
+});
+
 // ── API routes ─────────────────────────────────────────────────
 app.use('/api', apiRouter);
 
@@ -27,3 +44,5 @@ app.use((_req, res) => {
 app.use(errorHandler);
 
 export default app;
+
+
