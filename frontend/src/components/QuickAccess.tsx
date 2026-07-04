@@ -1,8 +1,8 @@
-import { playlists } from '@/data/playlists';
-import { songs } from '@/data/songs';
-import { usePlayerStore } from '@/store/usePlayerStore';
-import { artFor, hashStr } from '@/utils/art';
-import { PlayIcon } from '@/components/icons';
+import { playlists } from '../data/playlists';
+import { songs } from '../data/songs';
+import { usePlayerStore } from '../store/usePlayerStore';
+import { artFor, hashStr } from '../utils/art';
+import { PlayIcon } from './icons';
 
 export default function QuickAccess() {
   const { setView, playSong } = usePlayerStore();

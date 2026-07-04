@@ -1,4 +1,4 @@
-import type { CardItem } from '@/types';
+import type { CardItem } from '../types';
 
 export interface CardSection {
   title: string;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { usePlayerStore } from '@/store/usePlayerStore';
-import { ArrowLeftIcon, ArrowRightIcon, SearchIcon } from '@/components/icons';
+import { usePlayerStore } from '../store/usePlayerStore';
+import { ArrowLeftIcon, ArrowRightIcon, SearchIcon } from './icons';
 
 export default function Topbar() {
   const { view, searchQuery, setSearchQuery } = usePlayerStore();

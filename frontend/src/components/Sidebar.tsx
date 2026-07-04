@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { playlists } from '@/data/playlists';
-import { usePlayerStore } from '@/store/usePlayerStore';
-import { artFor } from '@/utils/art';
-import { HomeIcon, SearchIcon, LibraryIcon, PlusIcon } from '@/components/icons';
+import { playlists } from '../data/playlists';
+import { usePlayerStore } from '../store/usePlayerStore';
+import { artFor } from '../utils/art';
+import { HomeIcon, SearchIcon, LibraryIcon, PlusIcon } from './icons';
 
 export default function Sidebar() {
   const { view, setView } = usePlayerStore();

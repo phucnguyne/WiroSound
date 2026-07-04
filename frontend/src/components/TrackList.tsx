@@ -1,7 +1,7 @@
-import type { Song } from '@/types';
-import { usePlayerStore } from '@/store/usePlayerStore';
-import { artFor } from '@/utils/art';
-import { PlayIcon, PauseIcon, HeartIcon } from '@/components/icons';
+import type { Song } from '../types';
+import { usePlayerStore } from '../store/usePlayerStore';
+import { artFor } from '../utils/art';
+import { PlayIcon, PauseIcon, HeartIcon } from './icons';
 
 interface TrackListProps {
   songs: Song[];

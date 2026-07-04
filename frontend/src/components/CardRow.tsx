@@ -1,8 +1,8 @@
-import type { CardItem } from '@/types';
-import { usePlayerStore } from '@/store/usePlayerStore';
-import { songs } from '@/data/songs';
-import { artFor, hashStr } from '@/utils/art';
-import { PlayIcon } from '@/components/icons';
+import type { CardItem } from '../types';
+import { usePlayerStore } from '../store/usePlayerStore';
+import { songs } from '../data/songs';
+import { artFor, hashStr } from '../utils/art';
+import { PlayIcon } from './icons';
 
 interface CardRowProps {
   title: string;
@@ -20,6 +20,7 @@ export default function CardRow({ title, items }: CardRowProps) {
       </div>
       <div className="cards-grid">
         {items.map((card) => {
+          // deterministically map a card/playlist to one of the demo songs
           const repSong = songs[hashStr(card.id) % songs.length];
           return (
             <div className="card" key={card.id} onClick={() => setView('library')}>

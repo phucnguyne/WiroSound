@@ -1,5 +1,5 @@
 import './index.css';
-import Sidebar from './components/Sidebar';
+import Sidebar from './components/SideBar';
 import Topbar from './components/Topbar';
 import Player from './components/Player';
 import HomeView from './components/views/HomeView';

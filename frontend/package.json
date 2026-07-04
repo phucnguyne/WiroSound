@@ -17,7 +17,9 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.101.1",
+    "@types/howler": "^2.2.13",
     "axios": "^1.18.1",
+    "howler": "^2.2.4",
     "lucide-react": "latest",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

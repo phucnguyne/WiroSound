@@ -3,8 +3,9 @@ export interface Song {
   title: string;
   artist: string;
   album: string;
-  dur: string; // mm:ss display
+  dur: string;
   durationSec: number;
+  url: string;
 }
 
 export interface Playlist {
@@ -12,11 +13,11 @@ export interface Playlist {
   name: string;
   meta: string;
   pinned?: boolean;
-  special?: boolean; // e.g. "Liked Songs" gets a distinct gradient tile
+  special?: boolean;
 }
 
 export interface CardItem {
-  id: string; // matches a playlist id so it can be opened
+  id: string;
   name: string;
   desc: string;
 }
