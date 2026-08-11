@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePlayerStore } from '../store/usePlayerStore';
+import { useAuthStore } from '../store/useAuthStore';
 import { ArrowLeftIcon, ArrowRightIcon, SearchIcon } from './icons';
 
 export default function Topbar() {
   const { view, searchQuery, setSearchQuery } = usePlayerStore();
+  const { isLoggedIn, user, login, logout } = useAuthStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const [scrolled, setScrolled] = useState(false);
 
@@ -19,15 +21,14 @@ export default function Topbar() {
     return () => main.removeEventListener('scroll', onScroll);
   }, []);
 
+  const avatarUrl = user?.images?.[0]?.url;
+  const initials = user?.display_name?.[0]?.toUpperCase() ?? 'U';
+
   return (
     <div className={`topbar${scrolled ? ' scrolled' : ''}`}>
       <div className="nav-arrows">
-        <button className="nav-btn" aria-label="Go back" disabled>
-          <ArrowLeftIcon />
-        </button>
-        <button className="nav-btn" aria-label="Go forward">
-          <ArrowRightIcon />
-        </button>
+        <button className="nav-btn" disabled><ArrowLeftIcon /></button>
+        <button className="nav-btn"><ArrowRightIcon /></button>
 
         {view === 'search' ? (
           <div className="search-box">
@@ -50,8 +51,24 @@ export default function Topbar() {
       </div>
 
       <div className="user-area">
-        <button className="btn-premium">Explore Premium</button>
-        <button className="user-avatar" aria-label="Account">U</button>
+        {isLoggedIn ? (
+          <>
+            {user?.display_name && (
+              <span style={{ color: '#a7a7a7', fontSize: 13 }}>{user.display_name}</span>
+            )}
+            <button className="user-avatar" onClick={logout} title="Log out">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={user?.display_name} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+              ) : initials}
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="btn-premium" onClick={login}>
+              Log in with Spotify
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

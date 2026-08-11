@@ -63,7 +63,7 @@ export default function Player() {
 
       {/* ── Now playing ── */}
       <div className="now-playing">
-        <div className="now-thumb" style={{ background: artFor(nowPlaying.id + nowPlaying.title) }} />
+        {nowPlaying.imageUrl ? (<img className="now-thumb" src={nowPlaying.imageUrl} alt={nowPlaying.title} />) : (<div className="now-thumb" style={{ background: artFor(nowPlaying.id + nowPlaying.title) }} />)}
         <div className="now-info">
           <div className="now-title">{nowPlaying.title}</div>
           <div className="now-artist">{nowPlaying.artist}</div>

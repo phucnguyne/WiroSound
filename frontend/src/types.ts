@@ -6,6 +6,7 @@ export interface Song {
   dur: string;
   durationSec: number;
   url: string;
+  imageUrl?: string; // real album art from Spotify; falls back to artFor() gradient
 }
 
 export interface Playlist {

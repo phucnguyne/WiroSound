@@ -8,16 +8,16 @@ interface PlayerState {
   searchQuery: string;
   nowPlaying: Song;
   isPlaying: boolean;
-  progress: number;   // 0-100, driven by audioService.onProgress
-  currentSec: number; // real elapsed seconds from Howler
-  volume: number;     // 0-100
+  progress: number;
+  currentSec: number;
+  volume: number;
   liked: Set<string>;
   shuffle: boolean;
   repeat: boolean;
 
   setView: (view: ViewName) => void;
   setSearchQuery: (q: string) => void;
-  playSong: (id: string) => void;
+  playSong: (song: Song | string) => void; // accepts full Song (Spotify) or local id
   togglePlay: () => void;
   next: () => void;
   prev: () => void;
@@ -29,17 +29,12 @@ interface PlayerState {
 }
 
 export const usePlayerStore = create<PlayerState>((set, get) => {
-  // Wire Howler callbacks once at store creation
-  audioService.onProgress((pct, currentSec) => {
-    set({ progress: pct, currentSec });
-  });
+  audioService.onProgress((pct, currentSec) => set({ progress: pct, currentSec }));
 
   audioService.onEnd(() => {
     const { repeat } = get();
     if (repeat) {
-      // restart the same song
-      const { nowPlaying } = get();
-      audioService.play(nowPlaying.url);
+      audioService.play(get().nowPlaying.url);
       set({ progress: 0, currentSec: 0 });
     } else {
       get().next();
@@ -61,28 +56,27 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     setView: (view) => set({ view }),
     setSearchQuery: (searchQuery) => set({ searchQuery }),
 
-    playSong: (id) => {
-      const song = songs.find((s) => s.id === id) ?? songs[0];
+    // Accept either a full Song object (from Spotify) or a local song id (string)
+    playSong: (input) => {
+      const song: Song =
+        typeof input === 'string'
+          ? (songs.find((s) => s.id === input) ?? songs[0])
+          : input;
       audioService.play(song.url);
       set({ nowPlaying: song, progress: 0, currentSec: 0, isPlaying: true });
     },
 
     togglePlay: () => {
       const { isPlaying } = get();
-      if (isPlaying) {
-        audioService.pause();
-      } else {
-        audioService.resume();
-      }
+      isPlaying ? audioService.pause() : audioService.resume();
       set({ isPlaying: !isPlaying });
     },
 
     next: () => {
       const { nowPlaying, shuffle } = get();
       const idx = songs.findIndex((s) => s.id === nowPlaying.id);
-      const nextIdx = shuffle
-        ? Math.floor(Math.random() * songs.length)
-        : (idx + 1) % songs.length;
+      if (idx === -1) return; // Spotify track — can't auto-next local list
+      const nextIdx = shuffle ? Math.floor(Math.random() * songs.length) : (idx + 1) % songs.length;
       const song = songs[nextIdx];
       audioService.play(song.url);
       set({ nowPlaying: song, progress: 0, currentSec: 0, isPlaying: true });
@@ -90,13 +84,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     prev: () => {
       const { nowPlaying, currentSec } = get();
-      // If more than 3s in → restart current track; else go back
       if (currentSec > 3) {
         audioService.seek(0);
         set({ progress: 0, currentSec: 0 });
         return;
       }
       const idx = songs.findIndex((s) => s.id === nowPlaying.id);
+      if (idx === -1) return;
       const prevIdx = (idx - 1 + songs.length) % songs.length;
       const song = songs[prevIdx];
       audioService.play(song.url);
