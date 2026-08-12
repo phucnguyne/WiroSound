@@ -27,7 +27,7 @@ export default function TrackList({ songs }: TrackListProps) {
           <div
             className={`trow${playing ? ' playing' : ''}`}
             key={song.id}
-            onClick={() => playSong(song.id)}
+            onClick={() => playSong(song)}
           >
             <div className="trow-idx">{idx + 1}</div>
             <div className="trow-playicon">
@@ -35,7 +35,11 @@ export default function TrackList({ songs }: TrackListProps) {
             </div>
 
             <div className="trow-title-wrap">
-              <div className="trow-art" style={{ background: artFor(song.id + song.title) }} />
+              {song.imageUrl ? (
+                <img className="trow-art" src={song.imageUrl} alt="" />
+              ) : (
+                <div className="trow-art" style={{ background: artFor(song.id + song.title) }} />
+              )}
               <div>
                 <div className="trow-title">{song.title}</div>
                 <div className="trow-artist">{song.artist}</div>
@@ -46,11 +50,7 @@ export default function TrackList({ songs }: TrackListProps) {
 
             <button
               className={`trow-heart${isLiked ? ' liked' : ''}`}
-              aria-label={isLiked ? `Remove ${song.title} from Liked Songs` : `Save ${song.title} to Liked Songs`}
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleLike(song.id);
-              }}
+              onClick={(e) => { e.stopPropagation(); toggleLike(song.id); }}
             >
               <HeartIcon />
             </button>

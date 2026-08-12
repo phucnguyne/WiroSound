@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePlayerStore } from '../store/usePlayerStore';
-import { useAuthStore } from '../store/useAuthStore';
 import { ArrowLeftIcon, ArrowRightIcon, SearchIcon } from './icons';
 
 export default function Topbar() {
   const { view, searchQuery, setSearchQuery } = usePlayerStore();
-  const { isLoggedIn, user, login, logout } = useAuthStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const [scrolled, setScrolled] = useState(false);
 
@@ -20,9 +18,6 @@ export default function Topbar() {
     main.addEventListener('scroll', onScroll);
     return () => main.removeEventListener('scroll', onScroll);
   }, []);
-
-  const avatarUrl = user?.images?.[0]?.url;
-  const initials = user?.display_name?.[0]?.toUpperCase() ?? 'U';
 
   return (
     <div className={`topbar${scrolled ? ' scrolled' : ''}`}>
@@ -51,24 +46,9 @@ export default function Topbar() {
       </div>
 
       <div className="user-area">
-        {isLoggedIn ? (
-          <>
-            {user?.display_name && (
-              <span style={{ color: '#a7a7a7', fontSize: 13 }}>{user.display_name}</span>
-            )}
-            <button className="user-avatar" onClick={logout} title="Log out">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt={user?.display_name} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
-              ) : initials}
-            </button>
-          </>
-        ) : (
-          <>
-            <button className="btn-premium" onClick={login}>
-              Log in with Spotify
-            </button>
-          </>
-        )}
+        <span style={{ color: '#1ed760', fontSize: 13, fontWeight: 700 }}>
+          🎵 Powered by Deezer
+        </span>
       </div>
     </div>
   );
