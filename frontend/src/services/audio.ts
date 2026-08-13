@@ -1,12 +1,14 @@
 import { Howl, Howler } from 'howler';
 
 type ProgressCb = (pct: number, currentSec: number) => void;
+type DurationCb = (durationSec: number) => void;
 type EndCb = () => void;
 
 class AudioService {
   private howl: Howl | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private progressCb: ProgressCb | null = null;
+  private durationCb: DurationCb | null = null;
   private endCb: EndCb | null = null;
 
   /** Load and play a new track from scratch */
@@ -17,6 +19,7 @@ class AudioService {
       src: [url],
       html5: true,          // stream instead of buffering whole file
       volume: Howler.volume(), // inherit current global volume
+      onload: () => this.durationCb?.(this.howl?.duration() ?? 0),
       onplay: () => this.startTimer(),
       onpause: () => this.clearTimer(),
       onstop: () => this.clearTimer(),
@@ -45,6 +48,7 @@ class AudioService {
   }
 
   onProgress(cb: ProgressCb): void { this.progressCb = cb; }
+  onDuration(cb: DurationCb): void { this.durationCb = cb; }
   onEnd(cb: EndCb): void           { this.endCb = cb; }
 
   // ── private ────────────────────────────────────────────────

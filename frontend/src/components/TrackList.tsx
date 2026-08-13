@@ -8,7 +8,7 @@ interface TrackListProps {
 }
 
 export default function TrackList({ songs }: TrackListProps) {
-  const { nowPlaying, isPlaying, liked, playSong, toggleLike } = usePlayerStore();
+  const { nowPlaying, isPlaying, isLiked, playSong, toggleLike } = usePlayerStore();
 
   return (
     <div className="tracklist">
@@ -22,7 +22,7 @@ export default function TrackList({ songs }: TrackListProps) {
 
       {songs.map((song, idx) => {
         const playing = nowPlaying.id === song.id;
-        const isLiked = liked.has(song.id);
+        const liked = isLiked(song.id);
         return (
           <div
             className={`trow${playing ? ' playing' : ''}`}
@@ -49,8 +49,8 @@ export default function TrackList({ songs }: TrackListProps) {
             <div className="trow-album">{song.album}</div>
 
             <button
-              className={`trow-heart${isLiked ? ' liked' : ''}`}
-              onClick={(e) => { e.stopPropagation(); toggleLike(song.id); }}
+              className={`trow-heart${liked ? ' liked' : ''}`}
+              onClick={(e) => { e.stopPropagation(); toggleLike(song); }}
             >
               <HeartIcon />
             </button>

@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
-import { deezerApi, deezerToSong, type ItunesTrack } from '../../services/deezerApi';
+import { musicApi, toSong } from '../../services/musicApi';
 import { usePlayerStore } from '../../store/usePlayerStore';
+import type { Song } from '../../types';
+import SongSection from '../SongSection';
+import CardGrid from '../CardGrid';
+import SongRow from '../SongRow';
+import { artFor } from '../../utils/art';
 import { PlayIcon } from '../icons';
 
 function greeting() {
@@ -10,16 +15,32 @@ function greeting() {
   return 'Good evening';
 }
 
+interface Section { title: string; songs: Song[]; }
+
 export default function HomeView() {
-  const { playSong } = usePlayerStore();
-  const [tracks,  setTracks]  = useState<ItunesTrack[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { recentlyPlayed, playQueue } = usePlayerStore();
+  const [sections, setSections]   = useState<Section[]>([]);
+  const [featured, setFeatured]   = useState<Song[]>([]);
+  const [loading, setLoading]     = useState(true);
 
   useEffect(() => {
-    deezerApi.chart()
-      .then((chart) => setTracks(chart.tracks?.data?.slice(0, 20) ?? []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    Promise.all([
+      musicApi.featured(),
+      musicApi.trending(),
+      musicApi.pop(),
+      musicApi.hiphop(),
+      musicApi.rock(),
+      musicApi.kpop(),
+    ]).then(([feat, trend, pop, hiphop, rock, kpop]) => {
+      setFeatured(feat.map(toSong));
+      setSections([
+        { title: 'Trending Now',    songs: trend.map(toSong) },
+        { title: 'Pop Hits',        songs: pop.map(toSong) },
+        { title: 'Hip-Hop & Rap',   songs: hiphop.map(toSong) },
+        { title: 'Rock Classics',   songs: rock.map(toSong) },
+        { title: 'K-Pop',           songs: kpop.map(toSong) },
+      ]);
+    }).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
   if (loading) {
@@ -37,77 +58,51 @@ export default function HomeView() {
     <>
       <div className="page-title">{greeting()}</div>
 
-      {/* Quick access grid — top 6 tracks as tiles */}
-      {tracks.length > 0 && (
+      {/* Recently played — only if there's history */}
+      {recentlyPlayed.length > 0 && (
         <div className="quick-grid" style={{ marginBottom: 32 }}>
-          {tracks.slice(0, 6).map((track) => {
-            const song = deezerToSong(track);
-            return (
-              <div
-                className="quick-item"
-                key={track.trackId}
-                onClick={() => song.url && playSong(song)}
-              >
-                <img
-                  className="quick-art"
-                  src={track.artworkUrl100}
-                  alt={track.trackName}
-                />
-                <span className="quick-name">{track.trackName}</span>
-                <button
-                  className="quick-play"
-                  onClick={(e) => { e.stopPropagation(); song.url && playSong(song); }}
-                >
-                  <PlayIcon />
-                </button>
-              </div>
-            );
-          })}
+          {recentlyPlayed.slice(0, 6).map((song) => (
+            <div
+              className="quick-item"
+              key={song.id}
+              onClick={() => playQueue(recentlyPlayed, recentlyPlayed.findIndex(s => s.id === song.id))}
+            >
+              {song.imageUrl
+                ? <img className="quick-art" src={song.imageUrl} alt={song.title} />
+                : <div className="quick-art" style={{ background: artFor(song.id) }} />
+              }
+              <span className="quick-name">{song.title}</span>
+              <button className="quick-play" onClick={(e) => { e.stopPropagation(); playQueue(recentlyPlayed, recentlyPlayed.findIndex(s => s.id === song.id)); }}>
+                <PlayIcon />
+              </button>
+            </div>
+          ))}
         </div>
       )}
 
-      {/* Full track list */}
-      {tracks.length > 0 && (
-        <>
-          <div className="section-header">
-            <div className="section-title">Top Tracks</div>
-          </div>
-          <div className="tracklist">
-            <div className="trow trow-head">
-              <div style={{ textAlign: 'center' }}>#</div>
-              <div>Title</div>
-              <div>Album</div>
-              <div />
-              <div style={{ textAlign: 'right' }}>⏱</div>
-            </div>
-            {tracks.map((track, i) => {
-              const song = deezerToSong(track);
-              const hasPreview = !!track.previewUrl;
-              return (
-                <div
-                  key={track.trackId}
-                  className={`trow${!hasPreview ? ' no-preview' : ''}`}
-                  onClick={() => hasPreview && playSong(song)}
-                  title={!hasPreview ? 'No preview available' : ''}
-                >
-                  <div className="trow-idx">{i + 1}</div>
-                  <div className="trow-playicon"><PlayIcon /></div>
-                  <div className="trow-title-wrap">
-                    <img className="trow-art" src={track.artworkUrl100} alt="" />
-                    <div>
-                      <div className="trow-title">{track.trackName}</div>
-                      <div className="trow-artist">{track.artistName}</div>
-                    </div>
-                  </div>
-                  <div className="trow-album">{track.collectionName}</div>
-                  <div />
-                  <div className="trow-dur">{song.dur}</div>
-                </div>
-              );
-            })}
-          </div>
-        </>
+      {/* Featured — card grid */}
+      {featured.length > 0 && (
+        <CardGrid
+          title="Top Charts"
+          items={featured.map((s) => ({
+            id: s.id,
+            name: s.title,
+            desc: s.artist,
+            imageUrl: s.imageUrl,
+            songs: featured,
+          }))}
+        />
       )}
+
+      {/* Genre sections */}
+      {sections.map((section) => (
+        <SongSection
+          key={section.title}
+          title={section.title}
+          songs={section.songs}
+          showAll
+        />
+      ))}
     </>
   );
 }
