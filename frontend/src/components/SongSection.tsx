@@ -1,48 +1,46 @@
 import type { Song } from '../types';
-import SongRow from './SongRow';
-import { PlayIcon } from './icons';
 import { usePlayerStore } from '../store/usePlayerStore';
+import SongRow from './SongRow';
+import s from './SongSection.module.css';
 
-interface SongSectionProps {
+interface Props {
   title: string;
   songs: Song[];
   loading?: boolean;
   showAll?: boolean;
 }
 
-export default function SongSection({ title, songs, loading, showAll }: SongSectionProps) {
+export default function SongSection({ title, songs, loading, showAll }: Props) {
   const { playQueue } = usePlayerStore();
 
   if (loading) {
     return (
-      <>
-        <div className="section-header">
-          <div className="section-title">{title}</div>
+      <div className={s.section}>
+        <div className={s.header}>
+          <div className={s.title}>{title}</div>
         </div>
-        <div className="skeleton-grid">
-          {Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton-card" />)}
+        <div className={s.skeletonGrid}>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className={s.skeletonCard} />
+          ))}
         </div>
-      </>
+      </div>
     );
   }
 
   if (!songs.length) return null;
 
   return (
-    <>
-      <div className="section-header">
-        <div
-          className="section-title"
-          style={{ cursor: 'pointer' }}
-          onClick={() => playQueue(songs, 0)}
-        >
+    <div className={s.section}>
+      <div className={s.header}>
+        <div className={s.title} onClick={() => playQueue(songs, 0)}>
           {title}
         </div>
-        {showAll && <button className="show-all">Show all</button>}
+        {showAll && <button className={s.showAll}>Show all</button>}
       </div>
 
-      <div className="tracklist" style={{ marginBottom: 32 }}>
-        <div className="trow trow-head">
+      <div className={s.list}>
+        <div className={s.listHead}>
           <div style={{ textAlign: 'center' }}>#</div>
           <div>Title</div>
           <div>Album</div>
@@ -53,6 +51,6 @@ export default function SongSection({ title, songs, loading, showAll }: SongSect
           <SongRow key={song.id} song={song} index={i} queue={songs} />
         ))}
       </div>
-    </>
+    </div>
   );
 }

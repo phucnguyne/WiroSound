@@ -2,53 +2,55 @@ import type { Song } from '../types';
 import { usePlayerStore } from '../store/usePlayerStore';
 import { artFor } from '../utils/art';
 import { PlayIcon, PauseIcon, HeartIcon } from './icons';
+import s from './SongRow.module.css';
 
-interface SongRowProps {
+interface Props {
   song: Song;
   index: number;
   queue: Song[];
 }
 
-export default function SongRow({ song, index, queue }: SongRowProps) {
+export default function SongRow({ song, index, queue }: Props) {
   const { nowPlaying, isPlaying, isLiked, playSong, toggleLike } = usePlayerStore();
-  const playing = nowPlaying?.id === song.id;
-  const liked   = isLiked(song.id);
+  const playing    = nowPlaying?.id === song.id;
+  const liked      = isLiked(song.id);
   const hasPreview = !!song.url;
+
+  const rowClass = !hasPreview ? s.rowNoPreview : playing ? s.rowPlaying : s.row;
 
   return (
     <div
-      className={`trow${playing ? ' playing' : ''}${!hasPreview ? ' no-preview' : ''}`}
+      className={rowClass}
       onClick={() => hasPreview && playSong(song, queue)}
       title={!hasPreview ? 'No preview available' : ''}
     >
-      <div className="trow-idx">{index + 1}</div>
-      <div className="trow-playicon">
+      <div className={s.idx}>{index + 1}</div>
+      <div className={s.playIcon}>
         {playing && isPlaying ? <PauseIcon /> : <PlayIcon />}
       </div>
 
-      <div className="trow-title-wrap">
-        {song.imageUrl ? (
-          <img className="trow-art" src={song.imageUrl} alt="" />
-        ) : (
-          <div className="trow-art" style={{ background: artFor(song.id) }} />
-        )}
+      <div className={s.titleWrap}>
+        {song.imageUrl
+          ? <img className={s.art} src={song.imageUrl} alt="" />
+          : <div className={s.art} style={{ background: artFor(song.id) }} />
+        }
         <div>
-          <div className="trow-title">{song.title}</div>
-          <div className="trow-artist">{song.artist}</div>
+          <div className={s.title}>{song.title}</div>
+          <div className={s.artist}>{song.artist}</div>
         </div>
       </div>
 
-      <div className="trow-album">{song.album}</div>
+      <div className={s.album}>{song.album}</div>
 
       <button
-        className={`trow-heart${liked ? ' liked' : ''}`}
-        aria-label={liked ? 'Remove from liked' : 'Save to liked'}
+        className={liked ? s.heartLiked : s.heart}
         onClick={(e) => { e.stopPropagation(); toggleLike(song); }}
+        aria-label={liked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
       >
         <HeartIcon />
       </button>
 
-      <div className="trow-dur">{song.dur}</div>
+      <div className={s.dur}>{song.dur}</div>
     </div>
   );
 }

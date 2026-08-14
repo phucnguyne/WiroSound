@@ -3,16 +3,6 @@ import { persist } from 'zustand/middleware';
 import type { Song, ViewName } from '../types';
 import { audioService } from '../services/audio';
 
-function toLikedSet(value: unknown): Set<string> {
-  if (value instanceof Set) return value as Set<string>;
-  if (Array.isArray(value)) return new Set(value.filter((item): item is string => typeof item === 'string'));
-  if (value && typeof value === 'object') {
-    const entries = Object.values(value as Record<string, unknown>);
-    return new Set(entries.filter((item): item is string => typeof item === 'string'));
-  }
-  return new Set();
-}
-
 interface PlayerState {
   // Navigation
   view: ViewName;
@@ -23,7 +13,6 @@ interface PlayerState {
   isPlaying: boolean;
   progress: number;
   currentSec: number;
-  durationSec: number;
   volume: number;
   shuffle: boolean;
   repeat: boolean;
@@ -61,7 +50,6 @@ export const usePlayerStore = create<PlayerState>()(
     (set, get) => {
       // Wire Howler callbacks once
       audioService.onProgress((pct, currentSec) => set({ progress: pct, currentSec }));
-      audioService.onDuration((durationSec) => set({ durationSec }));
       audioService.onEnd(() => {
         const { repeat, nowPlaying } = get();
         if (repeat && nowPlaying) {
@@ -79,7 +67,6 @@ export const usePlayerStore = create<PlayerState>()(
         isPlaying: false,
         progress: 0,
         currentSec: 0,
-        durationSec: 0,
         volume: 70,
         shuffle: false,
         repeat: false,
@@ -108,7 +95,6 @@ export const usePlayerStore = create<PlayerState>()(
             isPlaying: true,
             progress: 0,
             currentSec: 0,
-            durationSec: song.durationSec,
             queue: newQueue,
             queueIndex: idx >= 0 ? idx : get().queueIndex,
             recentlyPlayed: recent,
@@ -168,7 +154,7 @@ export const usePlayerStore = create<PlayerState>()(
 
         toggleLike: (song) =>
           set((s) => {
-            const liked = toLikedSet(s.liked);
+            const liked = new Set(s.liked);
             let likedSongs = [...s.likedSongs];
             if (liked.has(song.id)) {
               liked.delete(song.id);
@@ -180,7 +166,7 @@ export const usePlayerStore = create<PlayerState>()(
             return { liked, likedSongs };
           }),
 
-        isLiked: (id) => toLikedSet(get().liked).has(id),
+        isLiked: (id) => get().liked.has(id),
 
         toggleShuffle: () => set((s) => ({ shuffle: !s.shuffle })),
         toggleRepeat:  () => set((s) => ({ repeat:  !s.repeat  })),
@@ -198,7 +184,7 @@ export const usePlayerStore = create<PlayerState>()(
       // Set doesn't serialize — handle manually
       onRehydrateStorage: () => (state) => {
         if (state) {
-          state.liked = toLikedSet(state.liked);
+          state.liked = new Set(state.liked as unknown as string[]);
         }
       },
     },

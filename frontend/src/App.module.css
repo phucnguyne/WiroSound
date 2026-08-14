@@ -1,0 +1,24 @@
+.shell {
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  grid-template-rows: 1fr 90px;
+  overflow: hidden;
+  background: var(--bg-base);
+  color: var(--text);
+}
+
+.main {
+  overflow-y: auto;
+  background: var(--bg-elevated);
+  grid-row: 1;
+  position: relative;
+}
+
+.mainContent {
+  padding: 8px 24px 32px;
+}
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 72px 1fr; }
+}

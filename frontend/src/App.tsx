@@ -1,4 +1,5 @@
 import './index.css';
+import s from './App.module.css';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import Player from './components/Player';
@@ -8,14 +9,14 @@ import LibraryView from './components/views/LibraryView';
 import { usePlayerStore } from './store/usePlayerStore';
 
 export default function App() {
-  const view = usePlayerStore((s) => s.view);
+  const view = usePlayerStore((st) => st.view);
 
   return (
-    <div className="sp">
+    <div className={s.shell}>
       <Sidebar />
-      <div className="main">
+      <div className={s.main}>
         <Topbar />
-        <div className="main-content">
+        <div className={s.mainContent}>
           {view === 'home'    && <HomeView />}
           {view === 'search'  && <SearchView />}
           {view === 'library' && <LibraryView />}

@@ -6,6 +6,7 @@ import {
   PlayIcon, PauseIcon, NextIcon,
   RepeatIcon, QueueIcon, VolumeIcon,
 } from './icons';
+import s from './Player.module.css';
 
 function fmtTime(sec: number) {
   if (!isFinite(sec) || sec < 0) return '0:00';
@@ -14,7 +15,7 @@ function fmtTime(sec: number) {
 
 export default function Player() {
   const {
-    nowPlaying, isPlaying, progress, currentSec, durationSec, volume,
+    nowPlaying, isPlaying, progress, currentSec, volume,
     shuffle, repeat, isLiked,
     togglePlay, next, prev, seekTo, setVolume,
     toggleLike, toggleShuffle, toggleRepeat,
@@ -25,10 +26,8 @@ export default function Player() {
 
   if (!nowPlaying) {
     return (
-      <div className="player player-empty">
-        <div style={{ color: '#6a6a6a', fontSize: 13, margin: 'auto' }}>
-          Pick a song to start listening
-        </div>
+      <div className={s.playerEmpty}>
+        <span className={s.emptyMsg}>Pick a song to start listening</span>
       </div>
     );
   }
@@ -37,31 +36,29 @@ export default function Player() {
 
   const onSeek = (e: React.MouseEvent) => {
     const rect = seekRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    seekTo(((e.clientX - rect.left) / rect.width) * 100);
+    if (rect) seekTo(((e.clientX - rect.left) / rect.width) * 100);
   };
 
   const onVol = (e: React.MouseEvent) => {
     const rect = volRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    setVolume(((e.clientX - rect.left) / rect.width) * 100);
+    if (rect) setVolume(((e.clientX - rect.left) / rect.width) * 100);
   };
 
   return (
-    <div className="player">
+    <div className={s.player}>
       {/* Now playing */}
-      <div className="now-playing">
+      <div className={s.nowPlaying}>
         {nowPlaying.imageUrl ? (
-          <img className="now-thumb" src={nowPlaying.imageUrl} alt={nowPlaying.title} />
+          <img className={s.thumb} src={nowPlaying.imageUrl} alt={nowPlaying.title} />
         ) : (
-          <div className="now-thumb" style={{ background: artFor(nowPlaying.id) }} />
+          <div className={s.thumb} style={{ background: artFor(nowPlaying.id) }} />
         )}
-        <div className="now-info">
-          <div className="now-title">{nowPlaying.title}</div>
-          <div className="now-artist">{nowPlaying.artist}</div>
+        <div className={s.info}>
+          <div className={s.title}>{nowPlaying.title}</div>
+          <div className={s.artist}>{nowPlaying.artist}</div>
         </div>
         <button
-          className={`now-heart${liked ? ' liked' : ''}`}
+          className={`${s.heartBtn}${liked ? ` ${s.heartBtnLiked}` : ''}`}
           onClick={() => toggleLike(nowPlaying)}
         >
           <HeartIcon />
@@ -69,31 +66,32 @@ export default function Player() {
       </div>
 
       {/* Controls */}
-      <div className="controls">
-        <div className="ctrl-btns">
-          <button className={`ctrl-btn${shuffle ? ' toggled' : ''}`} onClick={toggleShuffle}><ShuffleIcon /></button>
-          <button className="ctrl-btn" onClick={prev}><PrevIcon /></button>
-          <button className="play-main" onClick={togglePlay}>
+      <div className={s.controls}>
+        <div className={s.ctrlBtns}>
+          <button className={shuffle ? s.ctrlBtnActive : s.ctrlBtn} onClick={toggleShuffle}><ShuffleIcon /></button>
+          <button className={s.ctrlBtn} onClick={prev}><PrevIcon /></button>
+          <button className={s.playBtn} onClick={togglePlay}>
             {isPlaying ? <PauseIcon /> : <PlayIcon />}
           </button>
-          <button className="ctrl-btn" onClick={next}><NextIcon /></button>
-          <button className={`ctrl-btn${repeat ? ' toggled' : ''}`} onClick={toggleRepeat}><RepeatIcon /></button>
+          <button className={s.ctrlBtn} onClick={next}><NextIcon /></button>
+          <button className={repeat ? s.ctrlBtnActive : s.ctrlBtn} onClick={toggleRepeat}><RepeatIcon /></button>
         </div>
-        <div className="progress-bar">
-          <span className="time">{fmtTime(currentSec)}</span>
-          <div className="progress-track" ref={seekRef} onClick={onSeek}>
-            <div className="progress-fill" style={{ width: `${progress}%` }} />
+
+        <div className={s.progressBar}>
+          <span className={s.time}>{fmtTime(currentSec)}</span>
+          <div className={s.seekTrack} ref={seekRef} onClick={onSeek}>
+            <div className={s.seekFill} style={{ width: `${progress}%` }} />
           </div>
-          <span className="time right">{fmtTime(durationSec || nowPlaying.durationSec)}</span>
+          <span className={s.timeRight}>{nowPlaying.dur}</span>
         </div>
       </div>
 
       {/* Volume */}
-      <div className="vol-area">
+      <div className={s.volArea}>
         <button aria-label="Queue"><QueueIcon /></button>
         <button aria-label="Volume"><VolumeIcon /></button>
-        <div className="vol-slider" ref={volRef} onClick={onVol}>
-          <div className="vol-fill" style={{ width: `${volume}%` }} />
+        <div className={s.volSlider} ref={volRef} onClick={onVol}>
+          <div className={s.volFill} style={{ width: `${volume}%` }} />
         </div>
       </div>
     </div>
