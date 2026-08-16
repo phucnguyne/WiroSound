@@ -1,10 +1,9 @@
 import { Router } from 'express';
-import { playlists } from '../data/playlists.js';
-import { songs } from '../data/songs.js';
-import { cardSections } from '../data/cardSections.js';
-import { ok } from '../middleware/respond.js';
+import axios from 'axios';
+import { ok, fail } from '../middleware/respond.js';
 
 const router = Router();
+const itunes = axios.create({ baseURL: 'https://itunes.apple.com' });
 
 function getGreeting(): string {
   const h = new Date().getHours();
@@ -13,15 +12,23 @@ function getGreeting(): string {
   return 'Good evening';
 }
 
-// GET /api/home
-// Returns everything the Home view needs in one shot
-router.get('/', (_req, res) => {
-  ok(res, {
-    greeting: getGreeting(),
-    quickAccess: playlists.slice(0, 6),
-    cardSections,
-    recentlyPlayed: songs.slice(0, 5),
-  });
+router.get('/', async (_req, res) => {
+  try {
+    const { data } = await itunes.get('/search', { params: { term: 'top hits 2025', limit: 15, media: 'music', entity: 'song' } });
+    const results = data.results || [];
+    
+    ok(res, {
+      greeting: getGreeting(),
+      quickAccess: results.slice(0, 6),
+      cardSections: [
+        { id: 'featured', title: 'Featured', type: 'song', items: results.slice(0, 10) },
+        { id: 'trending', title: 'Trending Tracks', type: 'song', items: results.slice(5, 15) }
+      ],
+      recentlyPlayed: results.slice(0, 5),
+    });
+  } catch {
+    fail(res, 'ITUNES_ERROR', 'Failed to fetch home data', 502);
+  }
 });
 
 export default router;

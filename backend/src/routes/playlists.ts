@@ -1,22 +1,22 @@
 import { Router } from 'express';
-import { playlists, getPlaylistDetail } from '../data/playlists.js';
+import axios from 'axios';
 import { ok, fail } from '../middleware/respond.js';
 
 const router = Router();
+const itunes = axios.create({ baseURL: 'https://itunes.apple.com' });
 
-// GET /api/playlists
-router.get('/', (_req, res) => {
-  ok(res, playlists);
+router.get('/', async (_req, res) => {
+  try {
+    const { data } = await itunes.get('/search', { params: { term: 'top playlists', limit: 10, media: 'music', entity: 'song' } });
+    ok(res, data.results || []);
+  } catch { fail(res, 'ITUNES_ERROR', 'Failed', 502); }
 });
 
-// GET /api/playlists/:id  — includes tracks array
-router.get('/:id', (req, res) => {
-  const detail = getPlaylistDetail(req.params.id);
-  if (!detail) {
-    fail(res, 'NOT_FOUND', `Playlist "${req.params.id}" not found`, 404);
-    return;
-  }
-  ok(res, detail);
+router.get('/:id', async (req, res) => {
+  try {
+    const { data } = await itunes.get('/lookup', { params: { id: req.params.id, entity: 'song' } });
+    ok(res, data);
+  } catch { fail(res, 'NOT_FOUND', 'Playlist not found', 404); }
 });
 
 export default router;

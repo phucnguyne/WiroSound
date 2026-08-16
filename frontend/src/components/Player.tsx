@@ -1,5 +1,6 @@
-import { useRef } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { usePlayerStore } from '../store/usePlayerStore';
+import { audioService } from '../services/audio';
 import { artFor } from '../utils/art';
 import {
   HeartIcon, ShuffleIcon, PrevIcon,
@@ -24,6 +25,18 @@ export default function Player() {
   const seekRef = useRef<HTMLDivElement>(null);
   const volRef  = useRef<HTMLDivElement>(null);
 
+  // Track the actual audio duration (preview is ~30s)
+  const [audioDuration, setAudioDuration] = useState(0);
+
+  useEffect(() => {
+    audioService.onDuration((dur) => setAudioDuration(dur));
+  }, []);
+
+  // Reset duration when track changes
+  useEffect(() => {
+    setAudioDuration(0);
+  }, [nowPlaying?.id]);
+
   if (!nowPlaying) {
     return (
       <div className={s.playerEmpty}>
@@ -43,6 +56,9 @@ export default function Player() {
     const rect = volRef.current?.getBoundingClientRect();
     if (rect) setVolume(((e.clientX - rect.left) / rect.width) * 100);
   };
+
+  // Use the real audio duration (preview ~30s), fall back to song.dur
+  const displayDuration = audioDuration > 0 ? fmtTime(audioDuration) : nowPlaying.dur;
 
   return (
     <div className={s.player}>
@@ -82,7 +98,7 @@ export default function Player() {
           <div className={s.seekTrack} ref={seekRef} onClick={onSeek}>
             <div className={s.seekFill} style={{ width: `${progress}%` }} />
           </div>
-          <span className={s.timeRight}>{nowPlaying.dur}</span>
+          <span className={s.timeRight}>{displayDuration}</span>
         </div>
       </div>
 

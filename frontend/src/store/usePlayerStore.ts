@@ -1,7 +1,7 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-import type { Song, ViewName } from '../types';
-import { audioService } from '../services/audio';
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { Song, ViewName } from "../types";
+import { audioService } from "../services/audio";
 
 interface PlayerState {
   // Navigation
@@ -24,7 +24,7 @@ interface PlayerState {
   // Library — persisted
   liked: Set<string>;
   likedSongs: Song[];
-  recentlyPlayed: Song[];   // last 30, most recent first
+  recentlyPlayed: Song[]; // last 30, most recent first
 
   // Actions
   setView: (v: ViewName) => void;
@@ -49,7 +49,9 @@ export const usePlayerStore = create<PlayerState>()(
   persist(
     (set, get) => {
       // Wire Howler callbacks once
-      audioService.onProgress((pct, currentSec) => set({ progress: pct, currentSec }));
+      audioService.onProgress((pct, currentSec) =>
+        set({ progress: pct, currentSec }),
+      );
       audioService.onEnd(() => {
         const { repeat, nowPlaying } = get();
         if (repeat && nowPlaying) {
@@ -61,8 +63,8 @@ export const usePlayerStore = create<PlayerState>()(
       });
 
       return {
-        view: 'home',
-        searchQuery: '',
+        view: "home",
+        searchQuery: "",
         nowPlaying: null,
         isPlaying: false,
         progress: 0,
@@ -85,7 +87,10 @@ export const usePlayerStore = create<PlayerState>()(
           audioService.setVolume(get().volume);
 
           // Add to recently played (dedupe, max 30)
-          const recent = [song, ...get().recentlyPlayed.filter((s) => s.id !== song.id)].slice(0, 30);
+          const recent = [
+            song,
+            ...get().recentlyPlayed.filter((s) => s.id !== song.id),
+          ].slice(0, 30);
 
           const newQueue = queue ?? get().queue;
           const idx = newQueue.findIndex((s) => s.id === song.id);
@@ -166,26 +171,32 @@ export const usePlayerStore = create<PlayerState>()(
             return { liked, likedSongs };
           }),
 
-        isLiked: (id) => get().liked.has(id),
-
+        isLiked: (id) => {
+          const { liked } = get();
+          return liked instanceof Set ? liked.has(id) : false;
+        },
         toggleShuffle: () => set((s) => ({ shuffle: !s.shuffle })),
-        toggleRepeat:  () => set((s) => ({ repeat:  !s.repeat  })),
+        toggleRepeat: () => set((s) => ({ repeat: !s.repeat })),
       };
     },
     {
-      name: 'sp-player',
-      // Only persist library data, not playback state
+      name: "sp-player",
       partialize: (s) => ({
-        liked: s.liked,
         likedSongs: s.likedSongs,
         recentlyPlayed: s.recentlyPlayed,
         volume: s.volume,
+        // liked intentionally omitted — Sets don't serialize, and it's
+        // fully derivable from likedSongs
       }),
-      // Set doesn't serialize — handle manually
-      onRehydrateStorage: () => (state) => {
-        if (state) {
-          state.liked = new Set(state.liked as unknown as string[]);
-        }
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<PlayerState>;
+        const likedSongs = persisted.likedSongs ?? currentState.likedSongs;
+        return {
+          ...currentState,
+          ...persisted,
+          likedSongs,
+          liked: new Set(likedSongs.map((song) => song.id)),
+        };
       },
     },
   ),

@@ -1,36 +1,31 @@
 import { Router } from 'express';
+import axios from 'axios';
 import { z } from 'zod';
-import { songs } from '../data/songs.js';
 import { validate } from '../middleware/validate.js';
 import { ok, fail } from '../middleware/respond.js';
 
 const router = Router();
+const itunes = axios.create({ baseURL: 'https://itunes.apple.com' });
 
-// GET /api/songs
-// Optional ?artist= and ?album= filters
 const listQuery = z.object({
   artist: z.string().optional(),
   album:  z.string().optional(),
 });
 
-router.get('/', validate('query', listQuery), (req, res) => {
-  const { artist, album } = req.query as z.infer<typeof listQuery>;
-
-  let result = songs;
-  if (artist) result = result.filter((s) => s.artist.toLowerCase().includes(artist.toLowerCase()));
-  if (album)  result = result.filter((s) => s.album.toLowerCase().includes(album.toLowerCase()));
-
-  ok(res, result);
+router.get('/', validate('query', listQuery), async (req, res) => {
+  const { artist, album } = req.query as unknown as z.infer<typeof listQuery>;
+  try {
+    const term = artist || album || 'top hits';
+    const { data } = await itunes.get('/search', { params: { term, limit: 20, media: 'music', entity: 'song' } });
+    ok(res, data.results || []);
+  } catch { fail(res, 'ERROR', 'Failed', 502); }
 });
 
-// GET /api/songs/:id
-router.get('/:id', (req, res) => {
-  const song = songs.find((s) => s.id === req.params.id);
-  if (!song) {
-    fail(res, 'NOT_FOUND', `Song "${req.params.id}" not found`, 404);
-    return;
-  }
-  ok(res, song);
+router.get('/:id', async (req, res) => {
+  try {
+    const { data } = await itunes.get('/lookup', { params: { id: req.params.id } });
+    ok(res, data.results?.[0] || null);
+  } catch { fail(res, 'NOT_FOUND', 'Song not found', 404); }
 });
 
 export default router;

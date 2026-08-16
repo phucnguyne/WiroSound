@@ -7,9 +7,16 @@ import HomeView from './components/views/HomeView';
 import SearchView from './components/views/SearchView';
 import LibraryView from './components/views/LibraryView';
 import { usePlayerStore } from './store/usePlayerStore';
+import { useAuthStore } from './store/useAuthStore';
+import LoginScreen from './components/LoginScreen';
 
 export default function App() {
   const view = usePlayerStore((st) => st.view);
+  const isLoggedIn = useAuthStore((st) => st.isLoggedIn);
+
+  if (!isLoggedIn) {
+    return <LoginScreen />;
+  }
 
   return (
     <div className={s.shell}>

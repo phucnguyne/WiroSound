@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePlayerStore } from '../store/usePlayerStore';
+import { useAuthStore } from '../store/useAuthStore';
 import { ArrowLeftIcon, ArrowRightIcon, SearchIcon } from './icons';
 import s from './Topbar.module.css';
 
 export default function Topbar() {
   const { view, setView, searchQuery, setSearchQuery } = usePlayerStore();
+  const { user, logout } = useAuthStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (view === 'search') inputRef.current?.focus();
@@ -19,6 +23,19 @@ export default function Topbar() {
     main.addEventListener('scroll', fn);
     return () => main.removeEventListener('scroll', fn);
   }, []);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    if (dropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [dropdownOpen]);
 
   return (
     <div className={scrolled ? s.topbarScrolled : s.topbar}>
@@ -47,7 +64,28 @@ export default function Topbar() {
 
       <div className={s.userArea}>
         <button className={s.btnOutline}>Explore Premium</button>
-        <button className={s.avatar}>♪</button>
+        
+        <div className={s.avatarContainer} ref={dropdownRef}>
+          <button 
+            className={s.avatar} 
+            onClick={() => setDropdownOpen(!dropdownOpen)}
+            style={user?.picture ? { backgroundImage: `url(${user.picture})`, backgroundSize: 'cover' } : {}}
+          >
+            {!user?.picture && (user?.name?.charAt(0).toUpperCase() || '♪')}
+          </button>
+          
+          {dropdownOpen && (
+            <div className={s.dropdown}>
+              {user && (
+                <div className={s.userInfo}>
+                  <div className={s.userName}>{user.name}</div>
+                  <div className={s.userEmail}>{user.email}</div>
+                </div>
+              )}
+              <button className={s.logoutBtn} onClick={logout}>Log out</button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

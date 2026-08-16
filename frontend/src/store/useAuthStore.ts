@@ -1,60 +1,43 @@
 import { create } from 'zustand';
-import { spotifyAuth, spotifyApi } from '../services/spotifyApi';
+import { jwtDecode } from 'jwt-decode';
 
-interface SpotifyUser {
+interface GoogleUser {
   id: string;
-  display_name: string;
+  name: string;
   email: string;
-  images: { url: string }[];
+  picture: string;
 }
 
 interface AuthState {
   isLoggedIn: boolean;
-  user: SpotifyUser | null;
-  loading: boolean;
-
-  login: () => void;
+  user: GoogleUser | null;
+  
+  loginSuccess: (credential: string) => void;
   logout: () => void;
-  handleCallback: (params: URLSearchParams) => Promise<void>;
-  fetchUser: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
-  isLoggedIn: spotifyAuth.isLoggedIn(),
-  user: null,
-  loading: false,
+  isLoggedIn: !!localStorage.getItem('google_token'),
+  user: localStorage.getItem('google_token') 
+    ? jwtDecode<any>(localStorage.getItem('google_token')!) 
+    : null,
 
-  login: () => {
-    window.location.href = spotifyAuth.loginUrl();
+  loginSuccess: (credential: string) => {
+    localStorage.setItem('google_token', credential);
+    const decoded = jwtDecode<any>(credential);
+    
+    const user: GoogleUser = {
+      id: decoded.sub,
+      name: decoded.name,
+      email: decoded.email,
+      picture: decoded.picture
+    };
+    
+    set({ isLoggedIn: true, user });
   },
 
   logout: () => {
-    spotifyAuth.clearTokens();
+    localStorage.removeItem('google_token');
     set({ isLoggedIn: false, user: null });
-  },
-
-  handleCallback: async (params: URLSearchParams) => {
-    set({ loading: true });
-    spotifyAuth.saveTokens(params);
-    set({ isLoggedIn: true });
-    try {
-      const user = await spotifyApi.me();
-      set({ user, loading: false });
-    } catch {
-      set({ loading: false });
-    }
-    // clean URL
-    window.history.replaceState({}, '', '/');
-  },
-
-  fetchUser: async () => {
-    if (!spotifyAuth.isLoggedIn()) return;
-    try {
-      const user = await spotifyApi.me();
-      set({ user, isLoggedIn: true });
-    } catch {
-      spotifyAuth.clearTokens();
-      set({ isLoggedIn: false, user: null });
-    }
-  },
+  }
 }));
