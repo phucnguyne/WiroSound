@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Category } from "../data/mockData";
+
+interface Category {
+  id: string;
+  label: string;
+  color: string;
+  cover: string;
+}
 
 interface CardGridProps {
   categories: Category[];

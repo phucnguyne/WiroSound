@@ -21,8 +21,6 @@ export default defineConfig({
     output: {
       manualChunks(id) {
           if (id.includes('react-dom') || id.includes('react/')) return 'react'
-          if (id.includes('react-router-dom')) return 'router'
-          if (id.includes('@tanstack/react-query')) return 'query'
           if (id.includes('zustand')) return 'zustand'
         },
       },

@@ -5,6 +5,7 @@ import type { Song } from "../../types";
 import HeroSection from "../HeroSection";
 import CardRow from "../CardRow";
 import TrackList from "../TrackList";
+import QuickAccess from "../QuickAccess";
 
 export default function HomeView() {
   const { nowPlaying: currentSong, isPlaying, playSong: onPlay } = usePlayerStore();
@@ -78,6 +79,9 @@ export default function HomeView() {
 
   return (
     <div className="flex flex-col gap-10 pb-28">
+      {/* Quick Access — Jump Back In */}
+      <QuickAccess />
+
       {/* Asymmetric top grid: hero (left, wide) + recent tracks (right, narrow) */}
       <div
         className="grid gap-6"

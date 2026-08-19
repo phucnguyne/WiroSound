@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { usePlayerStore } from "../../store/usePlayerStore";
+import { artFor } from "../../utils/art";
 import TrackList from "../TrackList";
+import type { Song } from "../../types";
 
 const ChevronIcon = ({ open }: { open: boolean }) => (
   <svg
@@ -76,27 +78,44 @@ function Section({ icon, label, meta, open, onToggle, onPlay, children, accentGr
   );
 }
 
-const playlists = [
-  { id: "p1", title: "Night Drive", subtitle: "26 songs", cover: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=200&q=80" },
-  { id: "p2", title: "Deep Focus", subtitle: "18 songs", cover: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=200&q=80" },
-  { id: "p3", title: "Summer Hits", subtitle: "31 songs", cover: "https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=200&q=80" },
-];
-
-const albums = [
-  { id: "a1", title: "Midnights", subtitle: "Taylor Swift", cover: "https://images.unsplash.com/photo-1614680376573-df3480f0c6ff?auto=format&fit=crop&w=200&q=80" },
-  { id: "a2", title: "After Hours", subtitle: "The Weeknd", cover: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=200&q=80" },
-  { id: "a3", title: "Future Nostalgia", subtitle: "Dua Lipa", cover: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=200&q=80" },
-];
-
-const followingArtists = [
-  { id: "ar1", title: "Adele", subtitle: "Artist", cover: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80" },
-  { id: "ar2", title: "Kendrick Lamar", subtitle: "Artist", cover: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80" },
-  { id: "ar3", title: "Doja Cat", subtitle: "Artist", cover: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=200&q=80" },
-];
-
 export default function LibraryView() {
   const { nowPlaying: currentSong, playSong: onPlay, likedSongs, recentlyPlayed } = usePlayerStore();
   const songs = likedSongs.length > 0 ? likedSongs : recentlyPlayed;
+
+  // Derive albums from liked + recently played songs
+  const albums = (() => {
+    const map = new Map<string, { id: string; title: string; subtitle: string; imageUrl?: string }>();
+    for (const s of [...likedSongs, ...recentlyPlayed]) {
+      if (s.album && !map.has(s.album)) {
+        map.set(s.album, { id: s.album, title: s.album, subtitle: s.artist, imageUrl: s.imageUrl });
+      }
+    }
+    return Array.from(map.values());
+  })();
+
+  // Derive artists from liked + recently played songs
+  const followingArtists = (() => {
+    const map = new Map<string, { id: string; title: string; subtitle: string; imageUrl?: string }>();
+    for (const s of [...likedSongs, ...recentlyPlayed]) {
+      if (s.artist && !map.has(s.artist)) {
+        map.set(s.artist, { id: s.artist, title: s.artist, subtitle: "Artist", imageUrl: s.imageUrl });
+      }
+    }
+    return Array.from(map.values());
+  })();
+
+  // Playlists: liked songs + a "Recently Played" playlist if there's history
+  const playlists = (() => {
+    const list: { id: string; title: string; subtitle: string; imageUrl?: string; songCount: number }[] = [];
+    if (likedSongs.length > 0) {
+      list.push({ id: "liked", title: "Liked Songs", subtitle: `${likedSongs.length} songs`, imageUrl: undefined, songCount: likedSongs.length });
+    }
+    if (recentlyPlayed.length > 0) {
+      list.push({ id: "recent", title: "Recently Played", subtitle: `${recentlyPlayed.length} songs`, imageUrl: recentlyPlayed[0]?.imageUrl, songCount: recentlyPlayed.length });
+    }
+    return list;
+  })();
+
   const [open, setOpen] = useState<Record<string, boolean>>({
     likes: true,
     playlists: false,
@@ -113,7 +132,7 @@ export default function LibraryView() {
       <div className="flex items-center gap-8 mb-2">
         {[
           { label: "Saved Tracks", value: likedSongs.length, color: "#e2e2e2" },
-          { label: "Playlists", value: playlists.length + 1, color: "#b8b8b8" },
+          { label: "Playlists", value: playlists.length, color: "#b8b8b8" },
           { label: "Albums", value: albums.length, color: "#e2e2e2" },
           { label: "Following", value: followingArtists.length, color: "#707070" },
         ].map(({ label, value, color }) => (
@@ -146,23 +165,27 @@ export default function LibraryView() {
       <Section
         icon={<svg width="18" height="18" fill="none" stroke="#b8b8b8" strokeWidth="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><circle cx="3" cy="6" r="1" fill="#b8b8b8" /><circle cx="3" cy="12" r="1" fill="#b8b8b8" /><circle cx="3" cy="18" r="1" fill="#b8b8b8" /></svg>}
         label="Playlists"
-        meta={`${playlists.length + 1} playlists`}
+        meta={`${playlists.length} playlists`}
         open={open.playlists}
         onToggle={() => toggle("playlists")}
         accentGradient="linear-gradient(135deg, #202026 0%, #18181c 100%)"
         accentColor="#b8b8b8"
       >
         <div>
-          {[{ id: "ls", title: "Liked Songs", subtitle: `${songs.length} songs`, cover: null }, ...playlists.map((p) => ({ id: p.id, title: p.title, subtitle: p.subtitle, cover: p.cover }))].map((item, i, arr) => (
+          {playlists.map((item, i, arr) => (
             <div
               key={item.id}
               className="flex items-center gap-4 px-5 py-3 cursor-pointer group transition-all"
               style={{ borderBottom: i < arr.length - 1 ? "1px solid rgba(200,200,200,0.06)" : "none" }}
+              onClick={() => {
+                if (item.id === "liked" && likedSongs.length > 0) onPlay(likedSongs[0], likedSongs);
+                if (item.id === "recent" && recentlyPlayed.length > 0) onPlay(recentlyPlayed[0], recentlyPlayed);
+              }}
               onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.backgroundColor = "rgba(200,200,200,0.05)"; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.backgroundColor = "transparent"; }}
             >
-              {item.cover ? (
-                <img src={item.cover} alt={item.title} className="w-10 h-10 rounded-lg object-cover shrink-0" style={{ backgroundColor: "#1a1a1e" }} />
+              {item.imageUrl ? (
+                <img src={item.imageUrl} alt={item.title} className="w-10 h-10 rounded-lg object-cover shrink-0" style={{ backgroundColor: "#1a1a1e" }} />
               ) : (
                 <div className="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center" style={{ background: "linear-gradient(135deg, #222228, #1a1a1e)", border: "1px solid rgba(200,200,200,0.2)" }}>
                   <svg width="14" height="14" fill="#b8b8b8" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>
@@ -175,6 +198,9 @@ export default function LibraryView() {
               <span className="text-xs opacity-0 group-hover:opacity-100 transition-opacity px-3 py-1 rounded-full" style={{ color: "#b8b8b8", border: "1px solid rgba(200,200,200,0.3)", fontFamily: "'JetBrains Mono', monospace" }}>Play</span>
             </div>
           ))}
+          {playlists.length === 0 && (
+            <div className="p-8 text-center" style={{ color: "#b8b8b8" }}>No playlists yet.</div>
+          )}
         </div>
       </Section>
 
@@ -192,7 +218,11 @@ export default function LibraryView() {
           {albums.map((item) => (
             <div key={item.id} className="flex flex-col gap-2 cursor-pointer group">
               <div className="relative rounded-xl overflow-hidden aspect-square" style={{ border: "1px solid rgba(200,200,200,0.1)" }}>
-                <img src={item.cover} alt={item.title} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" style={{ backgroundColor: "#1a1a1e" }} />
+                {item.imageUrl ? (
+                  <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" style={{ backgroundColor: "#1a1a1e" }} />
+                ) : (
+                  <div className="w-full h-full transition-transform duration-300 group-hover:scale-105" style={{ background: artFor(item.id) }} />
+                )}
                 <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" style={{ backgroundColor: "rgba(14,14,16,0.55)" }}>
                   <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ backgroundColor: "#b8b8b8", color: "#0e0e10" }}><PlayIcon /></div>
                 </div>
@@ -203,6 +233,9 @@ export default function LibraryView() {
               </div>
             </div>
           ))}
+          {albums.length === 0 && (
+            <div className="col-span-full p-8 text-center" style={{ color: "#b8b8b8" }}>No albums yet.</div>
+          )}
         </div>
       </Section>
 
@@ -225,7 +258,11 @@ export default function LibraryView() {
               onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.backgroundColor = "rgba(200,200,200,0.05)"; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.backgroundColor = "transparent"; }}
             >
-              <img src={artist.cover} alt={artist.title} className="w-10 h-10 rounded-full object-cover shrink-0" style={{ border: "1px solid rgba(200,200,200,0.18)" }} />
+              {artist.imageUrl ? (
+                <img src={artist.imageUrl} alt={artist.title} className="w-10 h-10 rounded-full object-cover shrink-0" style={{ border: "1px solid rgba(200,200,200,0.18)" }} />
+              ) : (
+                <div className="w-10 h-10 rounded-full shrink-0" style={{ background: artFor(artist.id), border: "1px solid rgba(200,200,200,0.18)" }} />
+              )}
               <div className="flex-1 overflow-hidden">
                 <p className="text-sm font-semibold truncate" style={{ color: "#f0f0f0" }}>{artist.title}</p>
                 <p className="text-xs truncate mt-0.5" style={{ color: "#b8b8b8" }}>{artist.subtitle}</p>
@@ -233,6 +270,9 @@ export default function LibraryView() {
               <span className="text-xs opacity-0 group-hover:opacity-100 transition-opacity px-3 py-1 rounded-full" style={{ color: "#b8b8b8", border: "1px solid rgba(200,200,200,0.3)", fontFamily: "'JetBrains Mono', monospace" }}>View</span>
             </div>
           ))}
+          {followingArtists.length === 0 && (
+            <div className="p-8 text-center" style={{ color: "#b8b8b8" }}>No artists followed yet.</div>
+          )}
         </div>
       </Section>
 
@@ -257,7 +297,11 @@ export default function LibraryView() {
                 onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.backgroundColor = "rgba(200,200,200,0.05)"; }}
                 onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.backgroundColor = "transparent"; }}
               >
-                <img src={entry.imageUrl} alt={entry.title} className="w-10 h-10 rounded-lg object-cover shrink-0" style={{ backgroundColor: "#1a1a1e", border: currentSong?.id === entry.id ? "1px solid rgba(200,200,200,0.35)" : "1px solid transparent" }} />
+                {entry.imageUrl ? (
+                  <img src={entry.imageUrl} alt={entry.title} className="w-10 h-10 rounded-lg object-cover shrink-0" style={{ backgroundColor: "#1a1a1e", border: currentSong?.id === entry.id ? "1px solid rgba(200,200,200,0.35)" : "1px solid transparent" }} />
+                ) : (
+                  <div className="w-10 h-10 rounded-lg shrink-0" style={{ background: artFor(entry.id), border: currentSong?.id === entry.id ? "1px solid rgba(200,200,200,0.35)" : "1px solid transparent" }} />
+                )}
                 <div className="flex-1 overflow-hidden">
                   <p className="text-sm font-semibold truncate" style={{ color: currentSong?.id === entry.id ? "#e2e2e2" : "#f0f0f0" }}>{entry.title}</p>
                   <p className="text-xs truncate mt-0.5" style={{ color: "#b8b8b8" }}>{entry.artist}</p>
