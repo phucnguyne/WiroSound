@@ -3,6 +3,7 @@ import { useAuthStore } from '../store/useAuthStore';
 
 export default function LoginScreen() {
   const loginSuccess = useAuthStore((s) => s.loginSuccess);
+  const loginGuest = useAuthStore((s) => s.loginGuest);
 
   return (
     <div className="login-screen" style={{
@@ -28,7 +29,7 @@ export default function LoginScreen() {
         width: '100%'
       }}>
         <div style={{
-          background: 'linear-gradient(135deg, #1db954, #1ed760)',
+          background: 'linear-gradient(135deg, #8b5cf6, #c4b5fd)',
           width: '60px',
           height: '60px',
           borderRadius: '50%',
@@ -43,12 +44,12 @@ export default function LoginScreen() {
           </svg>
         </div>
 
-        <h1 className="login-title" style={{ fontSize: '28px', fontWeight: 'bold', margin: 0 }}>Music Clone</h1>
+        <h1 className="login-title" style={{ fontSize: '28px', fontWeight: 'bold', margin: 0 }}>Sonara</h1>
         <p className="login-sub" style={{ color: '#b3b3b3', margin: 0, fontSize: '15px' }}>
-          Connect with Google to start streaming your favorite tracks
+          Log in to start streaming your favorite tracks
         </p>
 
-        <div style={{ marginTop: '16px' }}>
+        <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
           <GoogleLogin
             onSuccess={(credentialResponse) => {
               if (credentialResponse.credential) {
@@ -62,6 +63,32 @@ export default function LoginScreen() {
             theme="filled_black"
             shape="pill"
           />
+
+          <div style={{ display: 'flex', alignItems: 'center', color: '#666', fontSize: '12px' }}>
+            <div style={{ flex: 1, height: '1px', backgroundColor: '#333' }} />
+            <span style={{ padding: '0 10px' }}>OR</span>
+            <div style={{ flex: 1, height: '1px', backgroundColor: '#333' }} />
+          </div>
+
+          <button 
+            onClick={loginGuest}
+            style={{
+              width: '100%',
+              padding: '10px',
+              borderRadius: '9999px',
+              border: '1px solid #333',
+              backgroundColor: 'transparent',
+              color: '#fff',
+              fontSize: '14px',
+              fontWeight: 500,
+              cursor: 'pointer',
+              transition: 'all 0.2s'
+            }}
+            onMouseOver={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.05)'}
+            onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+          >
+            Continue as Guest
+          </button>
         </div>
 
         <p className="login-note" style={{ fontSize: '12px', color: '#888', marginTop: '16px' }}>

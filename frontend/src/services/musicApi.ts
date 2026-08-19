@@ -30,11 +30,11 @@ export function toSong(t: ItunesTrack): Song {
   };
 }
 
-async function search(term: string, limit = 20): Promise<ItunesTrack[]> {
+async function search(term: string, limit = 20): Promise<Song[]> {
   const { data } = await api.get<{ results: ItunesTrack[] }>('/search', {
     params: { term, limit, media: 'music', entity: 'song' },
   });
-  return (data.results ?? []).filter((t) => t.previewUrl);
+  return (data.results ?? []).filter((t) => t.previewUrl).map(toSong);
 }
 
 export const musicApi = {
@@ -52,8 +52,9 @@ export const musicApi = {
   artistTop: (artist: string) => search(artist, 10),
 
   // Single track lookup
-  lookup: async (id: string): Promise<ItunesTrack | null> => {
+  lookup: async (id: string): Promise<Song | null> => {
     const { data } = await api.get<{ results: ItunesTrack[] }>('/lookup', { params: { id } });
-    return data.results[0] ?? null;
+    const track = data.results[0];
+    return track ? toSong(track) : null;
   },
 };

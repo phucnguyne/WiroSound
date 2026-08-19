@@ -1,109 +1,163 @@
-import { useEffect, useState } from 'react';
-import { musicApi, toSong } from '../../services/musicApi';
-import { usePlayerStore } from '../../store/usePlayerStore';
-import type { Song } from '../../types';
-import SongSection from '../SongSection';
-import CardGrid from '../CardGrid';
-import { artFor } from '../../utils/art';
-import { PlayIcon } from '../icons';
-import s from './HomeView.module.css';
-
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 18) return 'Good afternoon';
-  return 'Good evening';
-}
-
-interface Section { title: string; songs: Song[] }
+import { useEffect, useState } from "react";
+import { usePlayerStore } from "../../store/usePlayerStore";
+import { musicApi } from "../../services/musicApi";
+import type { Song } from "../../types";
+import HeroSection from "../HeroSection";
+import CardRow from "../CardRow";
+import TrackList from "../TrackList";
 
 export default function HomeView() {
-  const { recentlyPlayed, playQueue } = usePlayerStore();
-  const [sections, setSections] = useState<Section[]>([]);
-  const [featured, setFeatured] = useState<Song[]>([]);
-  const [loading,  setLoading]  = useState(true);
+  const { nowPlaying: currentSong, isPlaying, playSong: onPlay } = usePlayerStore();
+  
+  const [featured, setFeatured] = useState<Song | null>(null);
+  const [topCharts, setTopCharts] = useState<Song[]>([]);
+  const [trendingAlbums, setTrendingAlbums] = useState<any[]>([]);
+  const [popularTracks, setPopularTracks] = useState<Song[]>([]);
+  const [topArtists, setTopArtists] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([
-      musicApi.featured(),
-      musicApi.trending(),
-      musicApi.pop(),
-      musicApi.hiphop(),
-      musicApi.rock(),
-      musicApi.kpop(),
-    ]).then(([feat, trend, pop, hiphop, rock, kpop]) => {
-      setFeatured(feat.map(toSong));
-      setSections([
-        { title: 'Trending Now',  songs: trend.map(toSong) },
-        { title: 'Pop Hits',      songs: pop.map(toSong) },
-        { title: 'Hip-Hop & Rap', songs: hiphop.map(toSong) },
-        { title: 'Rock Classics', songs: rock.map(toSong) },
-        { title: 'K-Pop',         songs: kpop.map(toSong) },
-      ]);
-    }).catch(() => {}).finally(() => setLoading(false));
+    let mounted = true;
+    const fetchData = async () => {
+      try {
+        const [popTracks, charts, theWeeknd] = await Promise.all([
+          musicApi.search("pop", 20),
+          musicApi.search("top hits", 8),
+          musicApi.search("the weeknd", 1)
+        ]);
+
+        if (!mounted) return;
+
+        setPopularTracks(popTracks.slice(0, 6));
+        setTopCharts(charts);
+        if (theWeeknd.length > 0) {
+          setFeatured(theWeeknd[0]);
+        }
+
+        // Generate some fake albums and artists from the tracks
+        const artistsMap = new Map();
+        const albumsMap = new Map();
+        
+        popTracks.forEach(t => {
+          if (!artistsMap.has(t.artist)) {
+            artistsMap.set(t.artist, {
+              id: t.artist,
+              title: t.artist,
+              subtitle: "Artist",
+              imageUrl: t.imageUrl,
+            });
+          }
+          if (!albumsMap.has(t.album)) {
+            albumsMap.set(t.album, {
+              id: t.album,
+              title: t.album,
+              subtitle: t.artist,
+              imageUrl: t.imageUrl,
+            });
+          }
+        });
+
+        setTopArtists(Array.from(artistsMap.values()).slice(0, 5));
+        setTrendingAlbums(Array.from(albumsMap.values()).slice(0, 5));
+      } catch (err) {
+        console.error("Failed to fetch home data", err);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    fetchData();
+    return () => { mounted = false; };
   }, []);
 
+  const safeCurrentSong = currentSong || featured || popularTracks[0];
+
   if (loading) {
-    return (
-      <>
-        <div className={s.pageTitle}>{greeting()}</div>
-        <div className={s.skeletonGrid}>
-          {Array.from({ length: 6 }).map((_, i) => <div key={i} className={s.skeletonCard} />)}
-        </div>
-      </>
-    );
+    return <div className="p-8 text-center" style={{ color: "#b8b8b8" }}>Loading...</div>;
   }
 
   return (
-    <>
-      <div className={s.pageTitle}>{greeting()}</div>
+    <div className="flex flex-col gap-10 pb-28">
+      {/* Asymmetric top grid: hero (left, wide) + recent tracks (right, narrow) */}
+      <div
+        className="grid gap-6"
+        style={{ gridTemplateColumns: "1fr 300px" }}
+      >
+        {/* Left: big hero */}
+        {featured && (
+          <HeroSection
+            song={featured}
+            isPlaying={isPlaying}
+            isActive={safeCurrentSong?.id === featured.id}
+            onPlay={onPlay}
+          />
+        )}
 
-      {/* Recently played */}
-      {recentlyPlayed.length > 0 && (
-        <div className={s.quickGrid}>
-          {recentlyPlayed.slice(0, 6).map((song) => {
-            const idx = recentlyPlayed.findIndex((x) => x.id === song.id);
-            return (
+        {/* Right: top charts */}
+        <aside
+          className="flex flex-col rounded-2xl overflow-hidden"
+          style={{
+            backgroundColor: "rgba(22,22,28,0.6)",
+            border: "1px solid rgba(200,200,200,0.1)",
+          }}
+        >
+          <div className="px-4 pt-4 pb-3 flex items-center justify-between" style={{ borderBottom: "1px solid rgba(200,200,200,0.08)" }}>
+            <p
+              className="text-xs font-semibold uppercase tracking-widest"
+              style={{ color: "#b8b8b8", fontFamily: "'JetBrains Mono', monospace" }}
+            >
+              Top Charts
+            </p>
+            <span className="text-[10px]" style={{ color: "#b8b8b8", fontFamily: "'JetBrains Mono', monospace" }}>This Week</span>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            {topCharts.map((s, i) => (
               <div
-                className={s.quickItem}
-                key={song.id}
-                onClick={() => playQueue(recentlyPlayed, idx)}
+                key={s.id}
+                className="flex items-center gap-3 px-4 py-2.5 cursor-pointer group transition-all"
+                style={{
+                  borderBottom: "1px solid rgba(200,200,200,0.04)",
+                  backgroundColor: safeCurrentSong?.id === s.id ? "rgba(200,200,200,0.07)" : "transparent",
+                  borderLeft: safeCurrentSong?.id === s.id ? "2px solid #e2e2e2" : "2px solid transparent",
+                }}
+                onClick={() => onPlay(s)}
+                onMouseEnter={(e) => { if (safeCurrentSong?.id !== s.id) (e.currentTarget as HTMLDivElement).style.backgroundColor = "rgba(255,255,255,0.04)"; }}
+                onMouseLeave={(e) => { if (safeCurrentSong?.id !== s.id) (e.currentTarget as HTMLDivElement).style.backgroundColor = "transparent"; }}
               >
-                {song.imageUrl
-                  ? <img className={s.quickArt} src={song.imageUrl} alt={song.title} />
-                  : <div className={s.quickArt} style={{ background: artFor(song.id) }} />
-                }
-                <span className={s.quickName}>{song.title}</span>
-                <button
-                  className={s.quickPlay}
-                  onClick={(e) => { e.stopPropagation(); playQueue(recentlyPlayed, idx); }}
+                <span
+                  className="w-5 text-center text-xs shrink-0 font-bold"
+                  style={{
+                    color: i === 0 ? "#e2e2e2" : i === 1 ? "#b8b8b8" : i === 2 ? "#707070" : "#4a3d28",
+                    fontFamily: "'JetBrains Mono', monospace",
+                  }}
                 >
-                  <PlayIcon />
-                </button>
+                  {i + 1}
+                </span>
+                <img src={s.imageUrl} alt={s.title} className="w-8 h-8 rounded object-cover shrink-0" style={{ backgroundColor: "#1a1a1e" }} />
+                <div className="flex-1 overflow-hidden min-w-0">
+                  <p className="text-sm font-medium truncate" style={{ color: safeCurrentSong?.id === s.id ? "#e2e2e2" : "#f0f0f0" }}>{s.title}</p>
+                  <p className="text-xs truncate" style={{ color: "#b8b8b8" }}>{s.artist}</p>
+                </div>
               </div>
-            );
-          })}
-        </div>
-      )}
+            ))}
+          </div>
+        </aside>
+      </div>
 
-      {/* Featured card grid */}
-      {featured.length > 0 && (
-        <CardGrid
-          title="Top Charts"
-          items={featured.map((song) => ({
-            id: song.id,
-            name: song.title,
-            desc: song.artist,
-            imageUrl: song.imageUrl,
-            songs: featured,
-          }))}
+      {/* Trending Albums */}
+      <CardRow title="Trending Albums" items={trendingAlbums} />
+
+      {/* Popular tracks + Artist spotlight side by side */}
+      <div className="grid gap-10" style={{ gridTemplateColumns: "1fr 1fr" }}>
+        <TrackList
+          songs={popularTracks}
+          title="Popular Right Now"
+          showAlbum={false}
         />
-      )}
-
-      {/* Genre sections */}
-      {sections.map((section) => (
-        <SongSection key={section.title} title={section.title} songs={section.songs} showAll />
-      ))}
-    </>
+        <div>
+          <CardRow title="Top Artists" items={topArtists} variant="artist" />
+        </div>
+      </div>
+    </div>
   );
 }

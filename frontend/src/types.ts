@@ -3,10 +3,11 @@ export interface Song {
   title: string;
   artist: string;
   album: string;
-  dur: string;
-  durationSec: number;
-  url: string;
+  dur?: string;
+  durationSec?: number;
+  url?: string;
   imageUrl?: string;
+  explicit?: boolean;
 }
 
 export type ViewName = 'home' | 'search' | 'library';

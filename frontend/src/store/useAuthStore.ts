@@ -13,14 +13,17 @@ interface AuthState {
   user: GoogleUser | null;
   
   loginSuccess: (credential: string) => void;
+  loginGuest: () => void;
   logout: () => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
-  isLoggedIn: !!localStorage.getItem('google_token'),
+  isLoggedIn: !!localStorage.getItem('google_token') || !!localStorage.getItem('guest_token'),
   user: localStorage.getItem('google_token') 
     ? jwtDecode<any>(localStorage.getItem('google_token')!) 
-    : null,
+    : localStorage.getItem('guest_token') 
+      ? { id: 'guest', name: 'Guest User', email: '', picture: '' }
+      : null,
 
   loginSuccess: (credential: string) => {
     localStorage.setItem('google_token', credential);
@@ -36,8 +39,14 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ isLoggedIn: true, user });
   },
 
+  loginGuest: () => {
+    localStorage.setItem('guest_token', 'true');
+    set({ isLoggedIn: true, user: { id: 'guest', name: 'Guest User', email: '', picture: '' } });
+  },
+
   logout: () => {
     localStorage.removeItem('google_token');
+    localStorage.removeItem('guest_token');
     set({ isLoggedIn: false, user: null });
   }
 }));

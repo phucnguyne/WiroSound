@@ -1,56 +1,46 @@
+import { useState } from 'react';
 import type { Song } from '../types';
-import { usePlayerStore } from '../store/usePlayerStore';
 import SongRow from './SongRow';
 import s from './SongSection.module.css';
 
-interface Props {
+interface SongSectionProps {
   title: string;
   songs: Song[];
-  loading?: boolean;
   showAll?: boolean;
+  showAlbum?: boolean;
 }
 
-export default function SongSection({ title, songs, loading, showAll }: Props) {
-  const { playQueue } = usePlayerStore();
-
-  if (loading) {
-    return (
-      <div className={s.section}>
-        <div className={s.header}>
-          <div className={s.title}>{title}</div>
-        </div>
-        <div className={s.skeletonGrid}>
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className={s.skeletonCard} />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (!songs.length) return null;
+export default function SongSection({ title, songs, showAll = false, showAlbum = true }: SongSectionProps) {
+  const [expanded, setExpanded] = useState(showAll);
+  const visible = expanded ? songs : songs.slice(0, 5);
 
   return (
-    <div className={s.section}>
-      <div className={s.header}>
-        <div className={s.title} onClick={() => playQueue(songs, 0)}>
-          {title}
-        </div>
-        {showAll && <button className={s.showAll}>Show all</button>}
+    <section className={s.section}>
+      <h2 className={s.heading}>{title}</h2>
+
+      {/* Track list header */}
+      <div className={s.listHeader}>
+        <span className={s.headerIdx}>#</span>
+        <span className={s.headerCover} />
+        <span className={s.headerTitle}>Title</span>
+        <span className={s.headerDur}>Time</span>
       </div>
 
-      <div className={s.list}>
-        <div className={s.listHead}>
-          <div style={{ textAlign: 'center' }}>#</div>
-          <div>Title</div>
-          <div>Album</div>
-          <div />
-          <div style={{ textAlign: 'right' }}>⏱</div>
-        </div>
-        {songs.map((song, i) => (
-          <SongRow key={song.id} song={song} index={i} queue={songs} />
-        ))}
-      </div>
-    </div>
+      {/* Song rows */}
+      {visible.map((song, i) => (
+        <SongRow
+          key={song.id}
+          song={song}
+          index={i}
+          showAlbum={showAlbum}
+        />
+      ))}
+
+      {!expanded && songs.length > 5 && (
+        <button className={s.showAllBtn} onClick={() => setExpanded(true)}>
+          Show all {songs.length} tracks →
+        </button>
+      )}
+    </section>
   );
 }

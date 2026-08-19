@@ -1,64 +1,53 @@
-import type { Song } from '../types';
-import { usePlayerStore } from '../store/usePlayerStore';
-import { artFor } from '../utils/art';
-import { PlayIcon, PauseIcon, HeartIcon } from './icons';
+import { usePlayerStore } from "../store/usePlayerStore";
+import type { Song } from "../types";
+import SongRow from "./SongRow";
 
 interface TrackListProps {
   songs: Song[];
+  showAlbum?: boolean;
+  title?: string;
+  compact?: boolean;
 }
 
-export default function TrackList({ songs }: TrackListProps) {
-  const { nowPlaying, isPlaying, isLiked, playSong, toggleLike } = usePlayerStore();
+export default function TrackList({ songs, showAlbum = true, title, compact = false }: TrackListProps) {
+  const { nowPlaying, isPlaying, playSong } = usePlayerStore();
 
   return (
-    <div className="tracklist">
-      <div className="trow trow-head">
-        <div style={{ textAlign: 'center' }}>#</div>
-        <div>Title</div>
-        <div>Album</div>
-        <div />
-        <div style={{ textAlign: 'right' }}>⏱</div>
+    <div>
+      {title && (
+        <h2
+          className="text-xl font-bold mb-3 px-4"
+          style={{ color: "#f0f0f0", fontFamily: "'Fraunces', serif", fontStyle: "italic" }}
+        >
+          {title}
+        </h2>
+      )}
+
+      {/* Header */}
+      <div
+        className="flex items-center gap-4 px-4 pb-2 mb-1"
+        style={{ borderBottom: "1px solid rgba(200,200,200,0.1)" }}
+      >
+        <span className="w-8 text-center text-xs" style={{ color: "#b8b8b8", fontFamily: "'JetBrains Mono', monospace" }}>#</span>
+        {!compact && <span className="w-10" />}
+        <span className="flex-1 text-xs uppercase tracking-widest" style={{ color: "#b8b8b8", fontFamily: "'JetBrains Mono', monospace" }}>Title</span>
+        <span className="w-10 text-right text-xs uppercase tracking-widest" style={{ color: "#b8b8b8", fontFamily: "'JetBrains Mono', monospace" }}>Time</span>
       </div>
 
-      {songs.map((song, idx) => {
-        const playing = nowPlaying.id === song.id;
-        const liked = isLiked(song.id);
-        return (
-          <div
-            className={`trow${playing ? ' playing' : ''}`}
+      <div className="flex flex-col">
+        {songs.map((song, i) => (
+          <SongRow
             key={song.id}
-            onClick={() => playSong(song)}
-          >
-            <div className="trow-idx">{idx + 1}</div>
-            <div className="trow-playicon">
-              {playing && isPlaying ? <PauseIcon /> : <PlayIcon />}
-            </div>
-
-            <div className="trow-title-wrap">
-              {song.imageUrl ? (
-                <img className="trow-art" src={song.imageUrl} alt="" />
-              ) : (
-                <div className="trow-art" style={{ background: artFor(song.id + song.title) }} />
-              )}
-              <div>
-                <div className="trow-title">{song.title}</div>
-                <div className="trow-artist">{song.artist}</div>
-              </div>
-            </div>
-
-            <div className="trow-album">{song.album}</div>
-
-            <button
-              className={`trow-heart${liked ? ' liked' : ''}`}
-              onClick={(e) => { e.stopPropagation(); toggleLike(song); }}
-            >
-              <HeartIcon />
-            </button>
-
-            <div className="trow-dur">{song.dur}</div>
-          </div>
-        );
-      })}
+            song={song}
+            index={i}
+            isActive={nowPlaying?.id === song.id}
+            isPlaying={isPlaying && nowPlaying?.id === song.id}
+            onPlay={(s) => playSong(s, songs)}
+            showAlbum={showAlbum}
+            compact={compact}
+          />
+        ))}
+      </div>
     </div>
   );
 }

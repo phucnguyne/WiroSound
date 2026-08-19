@@ -54,7 +54,7 @@ export const usePlayerStore = create<PlayerState>()(
       );
       audioService.onEnd(() => {
         const { repeat, nowPlaying } = get();
-        if (repeat && nowPlaying) {
+        if (repeat && nowPlaying && nowPlaying.url) {
           audioService.play(nowPlaying.url);
           set({ progress: 0, currentSec: 0 });
         } else {
@@ -82,9 +82,13 @@ export const usePlayerStore = create<PlayerState>()(
         setSearchQuery: (searchQuery) => set({ searchQuery }),
 
         playSong: (song, queue) => {
-          if (!song.url) return;
-          audioService.play(song.url);
-          audioService.setVolume(get().volume);
+          const url = song.url;
+          if (url) {
+            audioService.play(url);
+            audioService.setVolume(get().volume);
+          } else {
+            audioService.pause(); // Just stop playback for mock songs
+          }
 
           // Add to recently played (dedupe, max 30)
           const recent = [
